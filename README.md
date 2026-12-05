@@ -1,6 +1,6 @@
 # ParValue
 
-Frozen submission commit: `0477e58381da6f50bfa23db60b5fc2876a531188`. This commit includes the submission report and project code.
+Frozen submission version: Git tag `submission`. Check it out with `git checkout submission`; run `git rev-parse submission` to obtain its exact commit SHA.
 
 A deterministic, high-throughput fixed-income pricing and market-clearing engine for bond valuation, cash-flow schedule generation, day-count conventions, yield-curve discounting, and price elasticity of demand.
 
