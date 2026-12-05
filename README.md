@@ -1,6 +1,6 @@
 # ParValue
 
-Submission target commit: `aef8efbd5e5e019e59cffb7e5e8ca339cf1a8e2f` (the frozen project snapshot).
+The frozen submission commit is identified in the latest repository README.
 
 A deterministic, high-throughput fixed-income pricing and market-clearing engine for bond valuation, cash-flow schedule generation, day-count conventions, yield-curve discounting, and price elasticity of demand.
 
