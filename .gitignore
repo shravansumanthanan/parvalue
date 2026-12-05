@@ -1,0 +1,29 @@
+# Internal / local context (never commit to public repo)
+context.md
+*.local.md
+.notes/
+.scratch/
+.agent/
+.gemini/
+.claude/
+.gstack/
+.hypothesis/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Rust
+target/

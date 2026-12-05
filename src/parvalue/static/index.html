@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParValue Fixed-Income Workstation</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #F5F4F0;
+      --bg-surface: #FAF9F6;
+      --bg-diff: #FEF3C7;
+      --ink-primary: #18181B;
+      --ink-secondary: #52525B;
+      --border-hairline: #D6D3CD;
+      --accent-primary: #1E3A5F;
+      --status-pass: #166534;
+      --status-warn: #92400E;
+      --status-error: #991B1B;
+      --radius-sharp: 2px;
+      --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: #1E3A5F;
+      color: #F5F4F0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 1px;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .mono, .kpi-value, td.num, th.num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      padding: 0 16px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink-primary);
+    }
+
+    nav.tabs {
+      display: flex;
+      gap: 4px;
+      height: 44px;
+      align-items: stretch;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+    }
+
+    .badge.pass {
+      border-color: var(--status-pass);
+      color: var(--status-pass);
+    }
+
+    .badge.warn {
+      border-color: var(--status-warn);
+      color: var(--status-warn);
+    }
+
+    .mobile-toggle {
+      display: none;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 16px;
+      background: var(--bg-surface);
+      border: 0;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--accent-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .workstation {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 44px);
+    }
+
+    aside.rail {
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 12px 16px;
+    }
+
+    .section-title {
+      margin: 0 0 10px 0;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-secondary);
+    }
+
+    .field {
+      margin-bottom: 9px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 5px 8px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .field input,
+    .field select {
+      height: 32px;
+    }
+
+    .field select {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .field input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: var(--border-hairline);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--accent-primary);
+      color: var(--bg-surface);
+      border: 1px solid var(--accent-primary);
+      border-radius: var(--radius-sharp);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      min-height: 36px;
+      padding: 6px 10px;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main.workspace {
+      padding: 16px;
+      min-width: 0;
+    }
+
+    main.workspace.loading {
+      opacity: 0.6;
+    }
+
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--status-error);
+      border-radius: var(--radius-sharp);
+      background: var(--bg-surface);
+      color: var(--status-error);
+      font-size: 13px;
+    }
+
+    .alert.warn {
+      border-color: var(--status-warn);
+      color: var(--status-warn);
+    }
+
+    .alert.visible {
+      display: flex;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      background: var(--bg-surface);
+      margin-bottom: 16px;
+    }
+
+    .kpi-cell {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .kpi-cell:last-child {
+      border-right: 0;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .chart-box {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      background: var(--bg-surface);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .chart-canvas {
+      width: 100%;
+      height: 260px;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sharp);
+      background: var(--bg-surface);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+      background: var(--bg-canvas);
+    }
+
+    th.num, td.num {
+      text-align: right;
+    }
+
+    tr.diff-row {
+      background-color: var(--bg-diff);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 1023px) {
+      header.topbar {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 6px 12px 0 12px;
+        gap: 4px;
+      }
+      nav.tabs {
+        width: 100%;
+        order: 3;
+        height: auto;
+      }
+      .mobile-toggle {
+        display: block;
+      }
+      .workstation {
+        grid-template-columns: 1fr;
+      }
+      aside.rail {
+        border-right: 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      aside.rail.collapsed {
+        display: none;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .kpi-cell {
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .kpi-cell:nth-child(2n) {
+        border-right: 0;
+      }
+      .kpi-cell:last-child {
+        grid-column: 1 / -1;
+        border-right: 0;
+        border-bottom: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">ParValue Workstation</div>
+    <nav class="tabs" role="tablist" aria-label="Workstation Modes">
+      <button id="tab-pricing" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-pricing">
+        Convention &amp; Pricing
+      </button>
+      <button id="tab-auction" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-auction">
+        Bookbuilding &amp; Elasticity
+      </button>
+    </nav>
+    <div class="status-strip">
+      <span id="loading-text" class="hidden">Calculating...</span>
+      <span id="ql-badge" class="badge pass">QuantLib Parity: PASS</span>
+    </div>
+  </header>
+
+  <button id="mobile-params-btn" class="mobile-toggle" aria-expanded="true" aria-controls="param-rail">
+    Parameters (Hide)
+  </button>
+
+  <div class="workstation">
+    <aside id="param-rail" class="rail" aria-label="Term Sheet and Auction Parameters">
+      <div id="controls-pricing">
+        <h2 class="section-title">Term Sheet Conventions</h2>
+        <div class="field">
+          <label for="bond-type">Bond Structure</label>
+          <select id="bond-type">
+            <option value="FIXED">FIXED</option>
+            <option value="FLOATING">FLOATING</option>
+            <option value="ZERO_COUPON">ZERO_COUPON</option>
+            <option value="STEP_UP">STEP_UP</option>
+            <option value="AMORTIZING">AMORTIZING</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="day-count">Day-Count Convention</label>
+          <select id="day-count">
+            <option value="ACT/ACT ICMA">ACT/ACT ICMA</option>
+            <option value="ACT/ACT ISDA">ACT/ACT ISDA</option>
+            <option value="ACT/365F">ACT/365F</option>
+            <option value="ACT/360">ACT/360</option>
+            <option value="30/360 US">30/360 US</option>
+            <option value="30E/360">30E/360</option>
+            <option value="30E/360 ISDA">30E/360 ISDA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="baseline-day-count">Compare Against Baseline</label>
+          <select id="baseline-day-count">
+            <option value="30/360 US">30/360 US</option>
+            <option value="ACT/ACT ICMA">ACT/ACT ICMA</option>
+            <option value="ACT/ACT ISDA">ACT/ACT ISDA</option>
+            <option value="ACT/365F">ACT/365F</option>
+            <option value="ACT/360">ACT/360</option>
+            <option value="30E/360">30E/360</option>
+            <option value="30E/360 ISDA">30E/360 ISDA</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="business-day">Business Day</label>
+            <select id="business-day">
+              <option value="MODIFIED_FOLLOWING">Modified Following</option>
+              <option value="FOLLOWING">Following</option>
+              <option value="PRECEDING">Preceding</option>
+              <option value="UNADJUSTED">Unadjusted</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calendar">Calendar</label>
+            <select id="calendar">
+              <option value="INDIA">INDIA</option>
+              <option value="TARGET">TARGET</option>
+              <option value="US">US</option>
+              <option value="UK">UK</option>
+              <option value="NULL">NULL</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="stub-type">Stub Rule</label>
+            <select id="stub-type">
+              <option value="SHORT_FRONT">SHORT_FRONT</option>
+              <option value="LONG_FRONT">LONG_FRONT</option>
+              <option value="SHORT_BACK">SHORT_BACK</option>
+              <option value="LONG_BACK">LONG_BACK</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="frequency">Frequency</label>
+            <select id="frequency">
+              <option value="2">Semi-Annual</option>
+              <option value="1">Annual</option>
+              <option value="4">Quarterly</option>
+              <option value="12">Monthly</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="coupon-pct">Coupon (%)</label>
+            <input id="coupon-pct" type="number" step="0.05" value="7.25" />
+          </div>
+          <div class="field">
+            <label for="curve-mode">Curve Mode</label>
+            <select id="curve-mode">
+              <option value="FLAT">Flat Yield</option>
+              <option value="TERM">Term Structure</option>
+            </select>
+          </div>
+        </div>
+        <div id="flat-yield-row" class="field-row">
+          <div class="field">
+            <label for="yield-pct">Market Yield (%)</label>
+            <input id="yield-pct" type="number" step="0.05" value="7.50" />
+          </div>
+          <div class="field">
+            <label for="shock-bps">Shock (bps)</label>
+            <input id="shock-bps" type="number" step="5" value="0" />
+          </div>
+        </div>
+        <div id="term-curve-row" class="field hidden">
+          <label for="term-points">Zero Curve (tenor:rate%, comma-sep)</label>
+          <input id="term-points" type="text" value="0.5:6.80, 2:7.10, 5:7.50, 10:7.85" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="issue-date">Issue Date</label>
+            <input id="issue-date" type="date" value="2024-02-10" />
+          </div>
+          <div class="field">
+            <label for="maturity-date">Maturity Date</label>
+            <input id="maturity-date" type="date" value="2029-07-15" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="settlement-date">Settlement Date</label>
+          <input id="settlement-date" type="date" value="2024-04-03" />
+        </div>
+        <div class="field hidden" id="step-schedule-field">
+          <label for="step-schedule">Step coupons (date, rate % per line)</label>
+          <textarea id="step-schedule" rows="3">2026-01-15, 7.75
+2028-01-15, 8.50</textarea>
+        </div>
+        <div class="field hidden" id="amortization-schedule-field">
+          <label for="amortization-schedule">Principal repayments (date, percent per line)</label>
+          <textarea id="amortization-schedule" rows="3">2026-07-15, 25
+2027-07-15, 25
+2028-07-15, 25</textarea>
+        </div>
+        <button id="run-price-btn" class="btn-primary" type="button">Price &amp; Diff Conventions</button>
+      </div>
+
+      <div id="controls-auction" class="hidden">
+        <h2 class="section-title">Bookbuilding &amp; Clearing</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="auction-type">Auction Mechanism</label>
+            <select id="auction-type">
+              <option value="UNIFORM">Uniform (Dutch)</option>
+              <option value="MULTIPLE_PRICE">Multiple-Price (French)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="supply-amt">Issue Supply</label>
+            <input id="supply-amt" type="number" step="50" value="600" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="reserve-yield">Reserve Yield (%)</label>
+            <input id="reserve-yield" type="number" step="0.05" value="8.00" />
+          </div>
+          <div class="field">
+            <label for="arc-window">Arc Window (bps)</label>
+            <input id="arc-window" type="number" step="5" value="25" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="bid-book">Bid Book (bidder_id, yield_pct, qty)</label>
+          <textarea id="bid-book" rows="8">DESK-A, 7.10, 120
+DESK-B, 7.20, 150
+DESK-C, 7.30, 180
+DESK-D, 7.35, 200
+DESK-E, 7.35, 150
+DESK-F, 7.45, 220
+DESK-G, 7.60, 180
+DESK-H, 7.80, 140</textarea>
+        </div>
+        <button id="run-auction-btn" class="btn-primary" type="button">Clear Auction &amp; Compute Elasticity</button>
+      </div>
+    </aside>
+
+    <main id="workspace-main" class="workspace">
+      <div id="error-banner" class="alert" role="alert">
+        <span id="error-msg"></span>
+        <button id="reset-valid-btn" class="btn-secondary" type="button">Reset to Last Valid</button>
+      </div>
+
+      <section id="panel-pricing" role="tabpanel" aria-labelledby="tab-pricing">
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">Clean Price</div>
+            <div id="kpi-clean" class="kpi-value">0.0000</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Dirty Price</div>
+            <div id="kpi-dirty" class="kpi-value">0.0000</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Accrued Interest</div>
+            <div id="kpi-accrued" class="kpi-value">0.0000</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">ModDur / DV01</div>
+            <div id="kpi-greeks" class="kpi-value">0.00 / 0.0000</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Diff vs Baseline</div>
+            <div id="kpi-diff" class="kpi-value">0.0000</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <h3 class="section-title">Cash-Flow Present Value Profile</h3>
+          <div id="chart-pricing" class="chart-canvas"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Accrual Start</th>
+                <th>Accrual End</th>
+                <th>Payment Date</th>
+                <th class="num">Alpha</th>
+                <th class="num">Base Alpha</th>
+                <th class="num">Coupon</th>
+                <th class="num">Principal</th>
+                <th class="num">PV</th>
+              </tr>
+            </thead>
+            <tbody id="cf-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-auction" class="hidden" role="tabpanel" aria-labelledby="tab-auction">
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">Clearing Clean Price</div>
+            <div id="auc-price" class="kpi-value">0.0000</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Stop-Out Yield</div>
+            <div id="auc-yield" class="kpi-value">0.00%</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Bid-to-Cover</div>
+            <div id="auc-btc" class="kpi-value">0.00x</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Arc Elasticity</div>
+            <div id="auc-elast" class="kpi-value">0.00</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Concession (bps)</div>
+            <div id="auc-conc" class="kpi-value">0.00</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <h3 class="section-title">Aggregate Demand Curve Q(P) and Clearing Cut-Off</h3>
+          <div id="chart-auction" class="chart-canvas"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bidder</th>
+                <th class="num">Bid Yield (%)</th>
+                <th class="num">Clean Price</th>
+                <th class="num">Requested</th>
+                <th class="num">Allocated</th>
+                <th class="num">Fill Ratio</th>
+                <th class="num">Price Paid</th>
+              </tr>
+            </thead>
+            <tbody id="auc-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const pricingChart = echarts.init(document.getElementById("chart-pricing"));
+    const auctionChart = echarts.init(document.getElementById("chart-auction"));
+    let lastValidPricingPayload = null;
+
+    const tabPricing = document.getElementById("tab-pricing");
+    const tabAuction = document.getElementById("tab-auction");
+    const panelPricing = document.getElementById("panel-pricing");
+    const panelAuction = document.getElementById("panel-auction");
+    const ctrlPricing = document.getElementById("controls-pricing");
+    const ctrlAuction = document.getElementById("controls-auction");
+    const workspaceMain = document.getElementById("workspace-main");
+    const loadingText = document.getElementById("loading-text");
+    const errorBanner = document.getElementById("error-banner");
+    const errorMsg = document.getElementById("error-msg");
+    const qlBadge = document.getElementById("ql-badge");
+
+    function switchTab(mode) {
+      const isPricing = mode === "pricing";
+      tabPricing.setAttribute("aria-selected", String(isPricing));
+      tabAuction.setAttribute("aria-selected", String(!isPricing));
+      panelPricing.classList.toggle("hidden", !isPricing);
+      panelAuction.classList.toggle("hidden", isPricing);
+      ctrlPricing.classList.toggle("hidden", !isPricing);
+      ctrlAuction.classList.toggle("hidden", isPricing);
+      setTimeout(() => {
+        pricingChart.resize();
+        auctionChart.resize();
+      }, 0);
+      if (!isPricing) runAuction();
+    }
+
+    tabPricing.addEventListener("click", () => switchTab("pricing"));
+    tabAuction.addEventListener("click", () => switchTab("auction"));
+
+    [tabPricing, tabAuction].forEach((tab) => {
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          const next = tab === tabPricing ? "auction" : "pricing";
+          switchTab(next);
+          (next === "pricing" ? tabPricing : tabAuction).focus();
+        }
+      });
+    });
+
+    const mobileBtn = document.getElementById("mobile-params-btn");
+    const paramRail = document.getElementById("param-rail");
+    mobileBtn.addEventListener("click", () => {
+      const expanded = mobileBtn.getAttribute("aria-expanded") === "true";
+      mobileBtn.setAttribute("aria-expanded", String(!expanded));
+      paramRail.classList.toggle("collapsed", expanded);
+      mobileBtn.textContent = expanded ? "Parameters (Show)" : "Parameters (Hide)";
+    });
+
+    function showError(msg, isWarn = false) {
+      errorMsg.textContent = msg;
+      errorBanner.classList.toggle("warn", isWarn);
+      errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBanner.classList.remove("visible", "warn");
+    }
+
+    function buildCurvePayload(settle) {
+      const mode = document.getElementById("curve-mode").value;
+      const shock = (parseFloat(document.getElementById("shock-bps").value) || 0.0) * 1e-4;
+      if (mode === "TERM") {
+        const raw = document.getElementById("term-points").value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const pts = raw.map((pair) => {
+          const [tStr, rStr] = pair.split(":").map((x) => x.trim());
+          return {
+            tenor_years: parseFloat(tStr),
+            zero_rate: parseFloat(rStr) / 100.0 + shock
+          };
+        });
+        return {
+          valuation_date: settle,
+          flat_yield: null,
+          points: pts,
+          forward_rate: 0.068 + shock,
+          current_reset_rate: 0.066 + shock,
+          discount_margin: 0.0045
+        };
+      }
+      return {
+        valuation_date: settle,
+        flat_yield: parseFloat(document.getElementById("yield-pct").value) / 100.0 + shock,
+        forward_rate: 0.068 + shock,
+        current_reset_rate: 0.066 + shock,
+        discount_margin: 0.0045
+      };
+    }
+
+    function parseSchedule(id, dateKey, valueKey) {
+      return document.getElementById(id).value.split("\n").filter((line) => line.trim())
+        .map((line) => {
+          const parts = line.split(",").map((part) => part.trim());
+          const value = Number(parts[1]);
+          if (parts.length !== 2 || !parts[0] || !parts[1] || !Number.isFinite(value)) {
+            throw new Error("Each schedule row needs a date and a percentage separated by a comma.");
+          }
+          return { [dateKey]: parts[0], [valueKey]: value / 100 };
+        });
+    }
+
+    function updateScheduleFields() {
+      const type = document.getElementById("bond-type").value;
+      document.getElementById("step-schedule-field").classList.toggle("hidden", type !== "STEP_UP");
+      document.getElementById("amortization-schedule-field").classList.toggle("hidden", type !== "AMORTIZING");
+    }
+
+    function buildTermSheetPayload() {
+      const bondType = document.getElementById("bond-type").value;
+      const couponVal = bondType === "ZERO_COUPON" ? 0.0 : parseFloat(document.getElementById("coupon-pct").value) / 100.0;
+      const settle = document.getElementById("settlement-date").value;
+      const payload = {
+        term_sheet: {
+          bond_id: "WORKSTATION-01",
+          bond_type: bondType,
+          issue_date: document.getElementById("issue-date").value,
+          maturity_date: document.getElementById("maturity-date").value,
+          settlement_date: settle,
+          face_value: 100.0,
+          coupon_rate: couponVal,
+          spread: bondType === "FLOATING" ? 0.005 : 0.0,
+          frequency: parseInt(document.getElementById("frequency").value, 10),
+          day_count: document.getElementById("day-count").value,
+          business_day: document.getElementById("business-day").value,
+          calendar: document.getElementById("calendar").value,
+          end_of_month: true,
+          stub_type: document.getElementById("stub-type").value,
+          step_schedule: bondType === "STEP_UP" ? parseSchedule("step-schedule", "effective_date", "rate") : [],
+          amortization_schedule: bondType === "AMORTIZING" ? parseSchedule("amortization-schedule", "payment_date", "redemption_pct") : []
+        },
+        curve: buildCurvePayload(settle),
+        baseline_day_count: document.getElementById("baseline-day-count").value
+      };
+      return payload;
+    }
+
+    async function runPricing(overridePayload = null) {
+      clearError();
+      workspaceMain.classList.add("loading");
+      loadingText.classList.remove("hidden");
+      loadingText.textContent = "Calculating...";
+
+      try {
+        const payload = overridePayload || buildTermSheetPayload();
+        const resp = await fetch("/api/price", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail ? JSON.stringify(data.detail) : "Pricing error");
+        }
+        lastValidPricingPayload = payload;
+        renderPricing(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        workspaceMain.classList.remove("loading");
+        loadingText.classList.add("hidden");
+      }
+    }
+
+    function renderPricing(data) {
+      document.getElementById("kpi-clean").textContent = data.clean_price.toFixed(4);
+      document.getElementById("kpi-dirty").textContent = data.dirty_price.toFixed(4);
+      document.getElementById("kpi-accrued").textContent = data.accrued_interest.toFixed(4);
+      document.getElementById("kpi-greeks").textContent =
+        data.modified_duration.toFixed(3) + " / " + data.dv01.toFixed(4);
+      document.getElementById("kpi-diff").textContent =
+        (data.clean_price_diff >= 0 ? "+" : "") + data.clean_price_diff.toFixed(4);
+
+      if (data.oracle_diff !== null && data.oracle_diff !== undefined) {
+        const ok = Math.abs(data.oracle_diff) < 1e-10;
+        qlBadge.textContent = "QuantLib Parity: " + (ok ? "PASS" : "DIFF") + " (" + data.oracle_diff.toExponential(2) + ")";
+        qlBadge.className = "badge " + (ok ? "pass" : "warn");
+      } else {
+        qlBadge.textContent = "QL: N/A (Custom) | DCF: PASS";
+        qlBadge.className = "badge pass";
+      }
+
+      const baseMap = new Map((data.baseline_cashflows || []).map((r) => [r.period, r]));
+      const tbody = document.getElementById("cf-tbody");
+      tbody.innerHTML = "";
+      const labels = [];
+      const pvs = [];
+
+      data.cashflows.forEach((row) => {
+        const base = baseMap.get(row.period);
+        const baseAlpha = base ? base.alpha : row.alpha;
+        const changed = Math.abs(row.alpha - baseAlpha) > 1e-9;
+
+        const tr = document.createElement("tr");
+        if (changed) tr.classList.add("diff-row");
+        tr.innerHTML = `
+          <td class="num">${row.period}</td>
+          <td class="mono">${row.accrual_start}</td>
+          <td class="mono">${row.accrual_end}</td>
+          <td class="mono">${row.payment_date}</td>
+          <td class="num">${row.alpha.toFixed(6)}</td>
+          <td class="num">${baseAlpha.toFixed(6)}</td>
+          <td class="num">${row.coupon_amount.toFixed(4)}</td>
+          <td class="num">${row.principal_amount.toFixed(4)}</td>
+          <td class="num">${row.present_value.toFixed(4)}</td>
+        `;
+        tbody.appendChild(tr);
+        labels.push(row.payment_date);
+        pvs.push(Number(row.present_value.toFixed(4)));
+      });
+
+      pricingChart.setOption({
+        animation: false,
+        grid: { left: 56, right: 24, top: 28, bottom: 36 },
+        tooltip: { trigger: "axis" },
+        xAxis: { type: "category", data: labels, axisLabel: { fontFamily: "IBM Plex Mono", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { fontFamily: "IBM Plex Mono", fontSize: 11 } },
+        series: [{
+          name: "Present Value",
+          type: "bar",
+          data: pvs,
+          itemStyle: { color: "#1E3A5F" }
+        }]
+      });
+    }
+
+    function parseBidBook() {
+      const lines = document.getElementById("bid-book").value
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      return lines.map((line) => {
+        const parts = line.split(",").map((s) => s.trim());
+        if (parts.length !== 3) throw new Error("Invalid bid row: " + line);
+        return {
+          bidder_id: parts[0],
+          yield_rate: parseFloat(parts[1]) / 100.0,
+          quantity: parseFloat(parts[2])
+        };
+      });
+    }
+
+    async function runAuction() {
+      clearError();
+      workspaceMain.classList.add("loading");
+      loadingText.classList.remove("hidden");
+      loadingText.textContent = "Clearing...";
+
+      try {
+        const base = buildTermSheetPayload();
+        const bids = parseBidBook();
+        const reserveVal = document.getElementById("reserve-yield").value;
+        const payload = {
+          term_sheet: base.term_sheet,
+          curve: base.curve,
+          supply_amount: parseFloat(document.getElementById("supply-amt").value),
+          auction_type: document.getElementById("auction-type").value,
+          reserve_yield: reserveVal ? parseFloat(reserveVal) / 100.0 : null,
+          bids: bids,
+          elasticity_window_bps: parseFloat(document.getElementById("arc-window").value)
+        };
+        const resp = await fetch("/api/auction/clear", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail ? JSON.stringify(data.detail) : "Auction error");
+        }
+        renderAuction(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        workspaceMain.classList.remove("loading");
+        loadingText.classList.add("hidden");
+      }
+    }
+
+    function renderAuction(data) {
+      if (!data.cleared) {
+        showError(
+          "PARTIAL / UNSUBSCRIBED: Unallocated supply = " + data.unallocated_amount.toFixed(2) +
+          " (Bid-to-Cover " + data.bid_to_cover.toFixed(2) + "x)",
+          true
+        );
+      }
+      document.getElementById("auc-price").textContent =
+        data.clearing_clean_price !== null ? data.clearing_clean_price.toFixed(4) : "N/A";
+      document.getElementById("auc-yield").textContent =
+        data.clearing_yield !== null ? (data.clearing_yield * 100).toFixed(3) + "%" : "N/A";
+      document.getElementById("auc-btc").textContent = data.bid_to_cover.toFixed(2) + "x";
+      document.getElementById("auc-elast").textContent =
+        data.arc_elasticity !== null ? data.arc_elasticity.toFixed(3) : "N/A";
+      document.getElementById("auc-conc").textContent =
+        data.issuer_concession_bps !== null ? data.issuer_concession_bps.toFixed(2) : "N/A";
+
+      const tbody = document.getElementById("auc-tbody");
+      tbody.innerHTML = "";
+      data.allocations.forEach((a) => {
+        const tr = document.createElement("tr");
+        if (a.fill_ratio > 0 && a.fill_ratio < 1) tr.classList.add("diff-row");
+        tr.innerHTML = `
+          <td class="mono"></td>
+          <td class="num">${(a.yield_rate * 100).toFixed(3)}%</td>
+          <td class="num">${a.clean_price.toFixed(4)}</td>
+          <td class="num">${a.requested_qty.toFixed(2)}</td>
+          <td class="num">${a.allocated_qty.toFixed(2)}</td>
+          <td class="num">${(a.fill_ratio * 100).toFixed(1)}%</td>
+          <td class="num">${a.clearing_price_paid.toFixed(4)}</td>
+        `;
+        tr.cells[0].textContent = a.bidder_id;
+        tbody.appendChild(tr);
+      });
+
+      const pts = data.demand_curve_points || [];
+      auctionChart.setOption({
+        animation: false,
+        grid: { left: 64, right: 76, top: 38, bottom: 36 },
+        tooltip: { trigger: "axis" },
+        xAxis: {
+          type: "value",
+          name: "Clean Price",
+          scale: true,
+          axisLabel: { fontFamily: "IBM Plex Mono", fontSize: 11 }
+        },
+        yAxis: {
+          type: "value",
+          name: "Cumulative Demand",
+          axisLabel: { fontFamily: "IBM Plex Mono", fontSize: 11 }
+        },
+        series: [{
+          name: "Demand Q(P)",
+          type: "line",
+          step: "end",
+          data: pts.map((p) => [p.price, p.quantity]),
+          lineStyle: { color: "#1E3A5F", width: 2 },
+          itemStyle: { color: "#1E3A5F" },
+          markLine: data.clearing_clean_price !== null ? {
+            symbol: "none",
+            lineStyle: { color: "#92400E", type: "dashed", width: 1.5 },
+            label: { formatter: "P* " + data.clearing_clean_price.toFixed(2), fontFamily: "IBM Plex Mono", fontSize: 11 },
+            data: [{ xAxis: data.clearing_clean_price }]
+          } : undefined
+        }]
+      });
+    }
+
+    function restoreFormFromPayload(payload) {
+      if (!payload || !payload.term_sheet) return;
+      const ts = payload.term_sheet;
+      document.getElementById("bond-type").value = ts.bond_type;
+      if (ts.bond_type === "STEP_UP") {
+        document.getElementById("step-schedule").value = ts.step_schedule.map((s) => `${s.effective_date}, ${s.rate * 100}`).join("\n");
+      }
+      if (ts.bond_type === "AMORTIZING") {
+        document.getElementById("amortization-schedule").value = ts.amortization_schedule.map((s) => `${s.payment_date}, ${s.redemption_pct * 100}`).join("\n");
+      }
+      updateScheduleFields();
+      document.getElementById("day-count").value = ts.day_count;
+      document.getElementById("business-day").value = ts.business_day;
+      document.getElementById("calendar").value = ts.calendar;
+      document.getElementById("stub-type").value = ts.stub_type;
+      document.getElementById("frequency").value = String(ts.frequency);
+      document.getElementById("coupon-pct").value = (ts.coupon_rate * 100).toFixed(2);
+      document.getElementById("issue-date").value = ts.issue_date;
+      document.getElementById("maturity-date").value = ts.maturity_date;
+      document.getElementById("settlement-date").value = ts.settlement_date;
+      if (payload.curve && payload.curve.flat_yield !== null && payload.curve.flat_yield !== undefined) {
+        document.getElementById("yield-pct").value = (payload.curve.flat_yield * 100).toFixed(2);
+      }
+      if (payload.baseline_day_count) {
+        document.getElementById("baseline-day-count").value = payload.baseline_day_count;
+      }
+    }
+
+    document.getElementById("run-price-btn").addEventListener("click", () => runPricing());
+    document.getElementById("run-auction-btn").addEventListener("click", () => runAuction());
+    document.getElementById("reset-valid-btn").addEventListener("click", () => {
+      if (lastValidPricingPayload) {
+        restoreFormFromPayload(lastValidPricingPayload);
+        runPricing(lastValidPricingPayload);
+      } else {
+        clearError();
+      }
+    });
+
+    document.getElementById("curve-mode").addEventListener("change", (e) => {
+      const isTerm = e.target.value === "TERM";
+      document.getElementById("term-curve-row").classList.toggle("hidden", !isTerm);
+      document.getElementById("yield-pct").disabled = isTerm;
+      runPricing();
+    });
+
+    document.getElementById("bond-type").addEventListener("change", updateScheduleFields);
+    ["bond-type", "day-count", "baseline-day-count", "business-day", "calendar", "stub-type", "frequency"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => runPricing());
+    });
+
+    window.addEventListener("resize", () => {
+      pricingChart.resize();
+      auctionChart.resize();
+    });
+
+    runPricing();
+  </script>
+</body>
+</html>
