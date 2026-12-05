@@ -2,7 +2,7 @@ Submission Header: Problem 1 – High-Precision Bond Pricing Engine
 Candidate Name: Shravan Sumanthanan
 Institution & Roll Identifier: VIT Vellore | 23BCT0225
 GitHub Repository Link: https://github.com/shravansumanthanan/parvalue
-Target Commit Hash: exact frozen SHA supplied in the submission form
+Target Commit Hash: aef8efbd5e5e019e59cffb7e5e8ca339cf1a8e2f (frozen project snapshot)
 
 ## 1. Problem Definition
 
